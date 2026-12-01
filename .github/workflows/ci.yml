@@ -5,21 +5,34 @@ on:
     branches-ignore:
       - main
       - develop
-      - Dev
+      - dev
   pull_request:
     branches:
       - develop
       - main
-      - Dev
+      - dev
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Guard: fail if any workflow reintroduces a GitHub-hosted runner.
+  no-hosted-runners:
+    name: no-hosted-runners
+    runs-on: [self-hosted, Linux, ARM64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject ubuntu/windows/macos hosted labels
+        run: |
+          if grep -rnE 'runs-on:.*(ubuntu|windows|macos)-|(os|name):.*(ubuntu|windows|macos)-(latest|[0-9])' .github/workflows; then
+            echo "::error::GitHub-hosted runners are not allowed; use [self-hosted, Linux, ARM64]."
+            exit 1
+          fi
+
   lint:
     name: Lint
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, ARM64]
     steps:
       - uses: actions/checkout@v4
       - name: Clone prime monorepo for local deps
@@ -35,7 +48,7 @@ jobs:
 
   typecheck:
     name: Typecheck
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, ARM64]
     steps:
       - uses: actions/checkout@v4
       - name: Clone prime monorepo for local deps
@@ -51,7 +64,7 @@ jobs:
 
   unit-tests:
     name: Unit & Property Tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, ARM64]
     steps:
       - uses: actions/checkout@v4
       - name: Clone prime monorepo for local deps
@@ -72,8 +85,8 @@ jobs:
 
   e2e:
     name: E2E Tests (Expo Web)
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'develop' || github.base_ref == 'Dev')
+    runs-on: [self-hosted, Linux, ARM64]
+    if: github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'develop' || github.base_ref == 'dev')
     steps:
       - uses: actions/checkout@v4
       - name: Clone prime monorepo for local deps
